@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>First Date Mission — รอบฉายพิเศษ 🍿</title>
+  <!-- Google Fonts: Mali & Anuphan -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Mali:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- html2canvas สำหรับบันทึกรูปเกียรติบัตร -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <script>
+    // =========================================================================
+    // 🛠️ จุดตั้งค่าไฟล์รูปเกียรติบัตร โหมดตรวจงาน และลิงก์ Google Sheet Web App
+    // =========================================================================
+    const CONFIG = {
+      PREVIEW_MODE: true,               // 👈 ตั้งเป็น true เพื่อโชว์แถบกดวาร์ปข้ามด่าน / ถ้าพร้อมส่งให้เขาเล่นแล้วแก้เป็น false
+      CERT_IMAGE: "certificate.jpg",     // 👈 ชื่อไฟล์รูปเกียรติบัตรที่คุณทำเอง (วางไว้ในโฟลเดอร์เดียวกับ index.html)
+      GOOGLE_SHEET_URL: "https://script.google.com/macros/s/AKfycbx4wtQEI3MengiL0kcCjmz7rBExEV3SZYL-fZXpvFz3_7dbW2dHcKEp4eDtrOdNsh8SUQ/exec"
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-outer: #FDE8D7;         /* พื้นหลังนอกกรอบบนจอโน้ตบุ๊ก */
+      --bg-butter: #FFF9D6;        /* สีเหลืองครีมสมุดบันทึก */
+      --peach-wave: #F8B898;       /* สีส้มพีชขอบหยักบน-ล่าง */
+      --card-cream: #FFFDF2;       /* สีพื้นกล่องข้อความ */
+      --ink-dark: #2B211E;         /* สีเส้นขอบลายเส้นทำมือ */
+      --btn-coral: #F69488;        /* สีปุ่มแคปซูลชมพูพีช */
+      --heart-pink: #F5A3B7;       /* สีหัวใจสติกเกอร์ */
+      --stamp-red: #C93B3B;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Mali', 'Anuphan', cursive, sans-serif;
+      background-color: var(--bg-outer);
+      background-image: radial-gradient(#F3CBB2 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+      color: var(--ink-dark);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    /* แถบเครื่องมือเช็กหน้าเว็บ (จะหายไปเองเมื่อตั้ง PREVIEW_MODE: false) */
+    .dev-toolbar {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: rgba(43, 33, 30, 0.92);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-family: 'Anuphan', sans-serif;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 9999;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    }
+    .dev-toolbar button {
+      background: var(--btn-coral);
+      color: var(--ink-dark);
+      border: none;
+      border-radius: 99px;
+      padding: 3px 9px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* =========================================
+       กรอบสมุดบันทึกหลัก (รองรับทั้งมือถือ & โน้ตบุ๊ก)
+       ========================================= */
+    .scrapbook-page {
+      width: 100%;
+      max-width: 440px;
+      min-height: 620px;
+      background-color: var(--bg-butter);
+      border: 3px solid var(--ink-dark);
+      border-radius: 34px;
+      box-shadow: 0 14px 0 rgba(43, 33, 30, 0.12);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 58px 22px 54px;
+      animation: popIn 0.3s ease;
+    }
+
+    @media (min-width: 768px) {
+      .scrapbook-page {
+        max-width: 480px;
+        padding: 64px 30px 60px;
+      }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .wave-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 48px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .wave-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 46px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* เทปกาววาชิ (Washi Tape) แปะมุม */
+    .washi-tape {
+      position: absolute;
+      height: 18px;
+      width: 68px;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0.92;
+      border-left: 2px dotted rgba(43,33,30,0.25);
+      border-right: 2px dotted rgba(43,33,30,0.25);
+    }
+    .tape-tr {
+      top: 26px;
+      right: -12px;
+      background: repeating-linear-gradient(45deg, #F6A6B8, #F6A6B8 6px, #FAD2DC 6px, #FAD2DC 12px);
+      transform: rotate(32deg);
+    }
+    .tape-ml {
+      top: 195px;
+      left: -14px;
+      background: repeating-linear-gradient(-45deg, #B5D8EB, #B5D8EB 6px, #FDE29C 6px, #FDE29C 12px);
+      transform: rotate(-28deg);
+    }
+    .tape-mr {
+      top: 215px;
+      right: -14px;
+      background: repeating-linear-gradient(45deg, #B8E0D2, #B8E0D2 6px, #FFF3B0 6px, #FFF3B0 12px);
+      transform: rotate(25deg);
+    }
+
+    .content-layer {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .top-progress-wrap {
+      width: 82%;
+      height: 16px;
+      background: #FFFDF2;
+      border: 2px solid var(--ink-dark);
+      border-radius: 99px;
+      padding: 2px;
+      margin-bottom: 6px;
+    }
+    .top-progress-bar {
+      height: 100%;
+      background: var(--peach-wave);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    .stage-label {
+      font-family: 'Anuphan', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      margin-bottom: 10px;
+      letter-spacing: 0.3px;
+    }
+
+    .sticker-cluster {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 4px 0 12px;
+      position: relative;
+    }
+
+    .doodle-card {
+      width: 100%;
+      background: var(--card-cream);
+      border: 2.2px solid var(--ink-dark);
+      border-radius: 22px 26px 20px 24px;
+      padding: 18px 18px;
+      text-align: center;
+      box-shadow: 3px 4px 0 rgba(43, 33, 30, 0.08);
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .doodle-card.clickable {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .doodle-card.clickable:active {
+      transform: scale(0.98);
+    }
+
+    .doodle-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .doodle-desc {
+      font-size: 14px;
+      font-weight: 500;
+      color: #3E312D;
+      line-height: 1.55;
+    }
+
+    .doodle-upload-box {
+      width: 100%;
+      background: var(--card-cream);
+      border: 2.2px solid var(--ink-dark);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin-bottom: 14px;
+      box-shadow: 3px 4px 0 rgba(43, 33, 30, 0.12);
+      transition: transform 0.15s ease;
+    }
+    .doodle-upload-box:active {
+      transform: translateY(2px);
+    }
+
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .upload-row-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      line-height: 1.35;
+    }
+
+    .preview-img {
+      width: 100%;
+      max-height: 170px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid var(--ink-dark);
+      margin-top: 10px;
+      display: none;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      margin-top: 12px;
+      background: #FFFFFF;
+      border: 2px solid var(--ink-dark);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-family: 'Mali', 'Anuphan', sans-serif;
+      font-size: 14px;
+      color: var(--ink-dark);
+      outline: none;
+      resize: none;
+    }
+    input[type="text"]:focus, textarea:focus {
+      background: #FFFDF7;
+      box-shadow: 0 0 0 3px rgba(246, 148, 136, 0.35);
+    }
+
+    .nav-buttons {
+      width: 100%;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .btn-pill {
+      padding: 11px 22px;
+      border-radius: 99px;
+      border: 2.2px solid var(--ink-dark);
+      font-family: 'Mali', cursive;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-next {
+      flex: 1;
+      background: var(--btn-coral);
+      color: var(--ink-dark);
+      box-shadow: 0 3px 0 var(--ink-dark);
+    }
+    .btn-next:disabled {
+      background: #E8DFC8;
+      color: #8E8375;
+      border-color: #8E8375;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .btn-next:not(:disabled):active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink-dark);
+    }
+
+    .btn-prev {
+      background: var(--card-cream);
+      color: var(--ink-dark);
+      box-shadow: 0 3px 0 var(--ink-dark);
+      padding: 11px 16px;
+      font-size: 13.5px;
+    }
+    .btn-prev:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink-dark);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================
+       หน้าสุดท้าย: แสดงรูปเกียรติบัตรที่คุณทำเอง + ปุ่มประทับตรา
+       ========================================= */
+    .cert-outer {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: popIn 0.4s ease;
+    }
+
+    .rotate-tip {
+      background: var(--card-cream);
+      border: 2px solid var(--ink-dark);
+      border-radius: 99px;
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+
+    /* กรอบครอบรูปเกียรติบัตรของ user */
+    #certificate-card {
+      width: 100%;
+      border: 3px solid var(--ink-dark);
+      border-radius: 22px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 12px 0 rgba(43, 33, 30, 0.14);
+      background: #FFFDF9;
+      line-height: 0;
+    }
+
+    #custom-cert-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    /* ตำแหน่งกดประทับตรา (วางตรงที่ว่างด้านขวาล่าง เหนือเลข NO.03122026-001) */
+    .stamp-overlay-slot {
+      position: absolute;
+      right: 12%;
+      bottom: 14%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      line-height: normal;
+      z-index: 10;
+    }
+
+    .stamp-hint-box {
+      border: 1.8px dashed var(--stamp-red);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: 'Mali', cursive;
+      font-size: clamp(9px, 1.8vw, 12px);
+      font-weight: 700;
+      color: var(--stamp-red);
+      background: rgba(255, 243, 242, 0.9);
+      animation: pulse 1.5s infinite;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(201, 59, 59, 0.15);
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* ตราปั๊ม APPROVED สีแดง */
+    .stamp-approved {
+      border: 2.2px solid var(--stamp-red);
+      border-radius: 5px;
+      padding: 3px 11px;
+      color: var(--stamp-red);
+      font-family: 'Anuphan', sans-serif;
+      font-size: clamp(11px, 2.2vw, 15px);
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      transform: rotate(-8deg);
+      background: rgba(255, 253, 249, 0.85);
+      box-shadow: inset 0 0 0 1px rgba(201, 59, 59, 0.25);
+      animation: slam 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+      user-select: none;
+    }
+
+    @keyframes slam {
+      0% { opacity: 0; transform: rotate(-8deg) scale(2.4); }
+      100% { opacity: 0.94; transform: rotate(-8deg) scale(1); }
+    }
+
+    .cert-btn-bar {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .btn-save-img {
+      flex: 1;
+      background: #9CC5E3;
+      color: var(--ink-dark);
+      box-shadow: 0 3px 0 var(--ink-dark);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- แถบปุ่มลัดวาร์ปข้ามด่านสำหรับตรวจงาน -->
+  <div id="dev-toolbar" class="dev-toolbar hidden">
+    <span>ภารกิจ:</span>
+    <button onclick="jumpTo('step-0')">เริ่ม</button>
+    <button onclick="jumpTo('step-1')">ด่าน 1</button>
+    <button onclick="jumpTo('step-2')">ด่าน 2</button>
+    <button onclick="jumpTo('step-3')">ด่าน 3</button>
+    <button onclick="jumpTo('step-cert')">เกียรติบัตร</button>
+  </div>
+
+  <!-- ==========================================
+       STEP 0: เช็กอินด้วยตั๋วหนัง 2 ใบ
+       ========================================== -->
+  <div id="step-0" class="scrapbook-page">
+    <svg class="wave-top" viewBox="0 0 400 50" preserveAspectRatio="none">
+      <path d="M0,0 L400,0 L400,28 Q350,48 300,28 T200,28 T100,28 T0,28 Z" fill="#F8B898" />
+    </svg>
+    <svg class="wave-bottom" viewBox="0 0 400 50" preserveAspectRatio="none">
+      <path d="M0,50 L400,50 L400,22 Q350,2 300,22 T200,22 T100,22 T0,22 Z" fill="#F8B898" />
+    </svg>
+    <div class="washi-tape tape-tr"></div>
+    <div class="washi-tape tape-ml"></div>
+
+    <div class="content-layer">
+      <div class="top-progress-wrap"><div class="top-progress-bar" style="width: 15%;"></div></div>
+      <div class="stage-label">CHECK-IN • 1ST DATE 🎬</div>
+
+      <!-- สติกเกอร์ป๊อปคอร์นคู่ยิ้มแย้ม + หัวใจ + ตั๋วหนัง -->
+      <div class="sticker-cluster">
+        <svg width="260" height="84" viewBox="0 0 260 84" fill="none">
+          <path d="M36 24c-2-3-6-3-8 0-2-3-6-3-8 0-2 3 0 7 8 12 8-5 10-9 8-12z" fill="#F5A3B7" stroke="#2B211E" stroke-width="1.8"/>
+          <path d="M132 14c-1.5-2.2-4.5-2.2-6 0-1.5-2.2-4.5-2.2-6 0-1.5 2.2 0 5.2 6 9 6-3.8 7.5-6.8 6-9z" fill="#F5A3B7" stroke="#2B211E" stroke-width="1.6"/>
+          <path d="M225 46c-1.5-2.2-4.5-2.2-6 0-1.5-2.2-4.5-2.2-6 0-1.5 2.2 0 5.2 6 9 6-3.8 7.5-6.8 6-9z" fill="#F5A3B7" stroke="#2B211E" stroke-width="1.6"/>
+          <g transform="translate(76, 14) rotate(-6)">
+            <circle cx="10" cy="14" r="7" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <circle cx="20" cy="10" r="8" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <circle cx="30" cy="14" r="7" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <polygon points="4,18 36,18 31,56 9,56" fill="#FFFFFF" stroke="#2B211E" stroke-width="2.2" stroke-linejoin="round"/>
+            <polygon points="10,18 16,18 15,56 11,56" fill="#F28579"/>
+            <polygon points="24,18 30,18 29,56 25,56" fill="#F28579"/>
+            <path d="M15 34 Q17 31 19 34 M22 34 Q24 31 26 34 M18 39 Q20.5 42 23 39" stroke="#2B211E" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(132, 16) rotate(7)">
+            <circle cx="10" cy="14" r="7" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <circle cx="20" cy="10" r="8" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <circle cx="30" cy="14" r="7" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <polygon points="4,18 36,18 31,56 9,56" fill="#FFFFFF" stroke="#2B211E" stroke-width="2.2" stroke-linejoin="round"/>
+            <polygon points="10,18 16,18 15,56 11,56" fill="#A6D1E6"/>
+            <polygon points="24,18 30,18 29,56 25,56" fill="#A6D1E6"/>
+            <path d="M15 34 Q17 31 19 34 M22 34 Q24 31 26 34 M18 39 Q20.5 42 23 39" stroke="#2B211E" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(190, 14) rotate(-14)">
+            <rect x="0" y="0" width="38" height="22" rx="4" fill="#FDE29C" stroke="#2B211E" stroke-width="2"/>
+            <circle cx="14" cy="10" r="1.5" fill="#2B211E"/>
+            <circle cx="24" cy="10" r="1.5" fill="#2B211E"/>
+            <path d="M16 14 Q19 17 22 14" stroke="#2B211E" stroke-width="1.6" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="doodle-card">
+        <div class="doodle-title">เริ่มต้นภารกิจ 1st Date 🎟️</div>
+        <div class="doodle-desc">
+          ถ่ายรูปหรืออัปโหลดรูป <b>"ตั๋วหนัง 2 ใบคู่กัน"</b> เพื่อรับภารกิจวันนี้
+        </div>
+      </div>
+
+      <label class="doodle-upload-box" for="ticket-input">
+        <div class="upload-row" id="ticket-row">
+          <svg width="36" height="32" viewBox="0 0 40 36" fill="none">
+            <rect x="2" y="2" width="36" height="32" rx="5" fill="#FFFDF2" stroke="#2B211E" stroke-width="2.2"/>
+            <rect x="6" y="6" width="28" height="18" rx="2" fill="#B5E2C8" stroke="#2B211E" stroke-width="1.8"/>
+            <circle cx="26" cy="11" r="2.5" fill="#FDE29C"/>
+            <path d="M8 23 L16 15 L22 20 L28 14 L33 22" stroke="#2B211E" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <div class="upload-row-text" id="ticket-label">แตะเพื่ออัปโหลด<br>รูปตั๋ว 🎟️✨</div>
+        </div>
+        <img id="ticket-preview" class="preview-img" alt="พรีวิวตั๋วหนัง" />
+      </label>
+      <input type="file" id="ticket-input" accept="image/*" class="hidden" />
+
+      <div class="nav-buttons">
+        <button id="btn-to-step-1" class="btn-pill btn-next" disabled onclick="goToStep(1)">
+          ไปต่อด่านที่ 1
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       STEP 1: บัตรตามใจ (Wish Card)
+       ========================================== -->
+  <div id="step-1" class="scrapbook-page hidden">
+    <svg class="wave-top" viewBox="0 0 400 50" preserveAspectRatio="none">
+      <path d="M0,0 L400,0 L400,28 Q350,48 300,28 T200,28 T100,28 T0,28 Z" fill="#F8B898" />
+    </svg>
+    <svg class="wave-bottom" viewBox="0 0 400 50" preserveAspectRatio="none">
+      <path d="M0,50 L400,50 L400,22 Q350,2 300,22 T200,22 T100,22 T0,22 Z" fill="#F8B898" />
+    </svg>
+    <div class="washi-tape tape-tr"></div>
+    <div class="washi-tape tape-mr"></div>
+
+    <div class="content-layer">
+      <div class="top-progress-wrap"><div class="top-progress-bar" style="width: 38%;"></div></div>
+      <div class="stage-label">ด่านที่ 1 / 3 • SECRET CARD 💌</div>
+
+      <div class="sticker-cluster">
+        <svg width="220" height="76" viewBox="0 0 220 76" fill="none">
+          <path d="M35 28c-2-3-6-3-8 0-2-3-6-3-8 0-2 3 0 7 8 12 8-5 10-9 8-12z" fill="#F5A3B7" stroke="#2B211E" stroke-width="1.8"/>
+          <path d="M195 24c-2-3-6-3-8 0-2-3-6-3-8 0-2 3 0 7 8 12 8-5 10-9 8-12z" fill="#F5A3B7" stroke="#2B211E" stroke-width="1.8"/>
+          <g transform="translate(76, 12)">
+            <rect x="0" y="6" width="68" height="46" rx="8" fill="#FFFDF2" stroke="#2B211E" stroke-width="2.2"/>
+            <path d="M2 10 L34 32 L66 10" stroke="#2B211E" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M34 26c-2.5-3.5-7.5-3.5-10 0-2.5 3.5 0 8.5 10 14 10-5.5 12.5-10.5 10-14-2.5-3.5-7.5-3.5-10 0z" fill="#F69488" stroke="#2B211E" stroke-width="1.8"/>
+          </g>
+        </svg>
+      </div>
+
+      <div id="card-1-locked" class="doodle-card clickable" onclick="revealCard(1)">
+        <div class="doodle-title">การ์ดใบที่ 1 ✉️</div>
+        <div class="doodle-desc">
+          แตะที่การ์ดใบนี้เพื่อเปิดดูสิทธิ์พิเศษ
+        </div>
+      </div>
+
+      <div id="card-1-open" class="doodle-card hidden">
+        <div class="doodle-title">✨ บัตรตามใจ 1 สิทธิ์ 🎉</div>
+        <div class="doodle-desc">
+          คุณได้รับสิทธิ์ขอให้ <b>"คนตรงหน้า"</b> ทำอะไรก็ได้ 1 อย่าง! (เช่น เลี้ยงขนม, ถือของให้ หรือสั่งอะไรก็ได้ 1 ข้อ)
+        </div>
+        <input type="text" id="wish-input" placeholder="พิมพ์บันทึกไว้หน่อยว่าขออะไรไป... 🤔" oninput="checkStep1()" />
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn-pill btn-prev" onclick="goToStep(0)">กลับ</button>
+        <button id="btn-to-step-2" class="btn-pill btn-next" disabled onclick="goToStep(2)">
+          ไปต่อด่านที่ 2
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       STEP 2: ภารกิจ Photobooth
+       ========================================== -->
+  <div id="step-2" class="scrapbook-page hidden">
+    <svg class="wave-top" viewBox="0 0 400 50" preserveAspectRatio="none">
+      <path d="M0,0 L400,0 L400,28 Q350,48 300,28 T200,28 T100,28 T0,28 Z" fill="#F8B898" />
+    </svg>
+    <svg class="wave-bottom" viewBox="0 0 400 50" preserveAspectRatio="none">
+      <path d="M0,50 L400,50 L400,22 Q350,2 300,22 T200,22 T100,22 T0,22 Z" fill="#F8B898" />
+    </svg>
+    <div class="washi-tape tape-tr"></div>
+    <div class="washi-tape tape-ml"></div>
+
+    <div class="content-layer">
+      <div class="top-progress-wrap"><div class="top-progress-bar" style="width: 68%;"></div></div>
+      <div class="stage-label">ด่านที่ 2 / 3 • MEMORY SNAP 📸</div>
+
+      <div class="sticker-cluster">
+        <svg width="260" height="84" viewBox="0 0 260 84" fill="none">
+          <path d="M36 24c-2-3-6-3-8 0-2-3-6-3-8 0-2 3 0 7 8 12 8-5 10-9 8-12z" fill="#F5A3B7" stroke="#2B211E" stroke-width="1.8"/>
+          <path d="M132 14c-1.5-2.2-4.5-2.2-6 0-1.5-2.2-4.5-2.2-6 0-1.5 2.2 0 5.2 6 9 6-3.8 7.5-6.8 6-9z" fill="#F5A3B7" stroke="#2B211E" stroke-width="1.6"/>
+          <path d="M225 46c-1.5-2.2-4.5-2.2-6 0-1.5-2.2-4.5-2.2-6 0-1.5 2.2 0 5.2 6 9 6-3.8 7.5-6.8 6-9z" fill="#F5A3B7" stroke="#2B211E" stroke-width="1.6"/>
+          <g transform="translate(76, 14) rotate(-6)">
+            <circle cx="10" cy="14" r="7" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <circle cx="20" cy="10" r="8" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <circle cx="30" cy="14" r="7" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <polygon points="4,18 36,18 31,56 9,56" fill="#FFFFFF" stroke="#2B211E" stroke-width="2.2" stroke-linejoin="round"/>
+            <polygon points="10,18 16,18 15,56 11,56" fill="#F28579"/>
+            <polygon points="24,18 30,18 29,56 25,56" fill="#F28579"/>
+            <path d="M15 34 Q17 31 19 34 M22 34 Q24 31 26 34 M18 39 Q20.5 42 23 39" stroke="#2B211E" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(132, 16) rotate(7)">
+            <circle cx="10" cy="14" r="7" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <circle cx="20" cy="10" r="8" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <circle cx="30" cy="14" r="7" fill="#FFF7C2" stroke="#2B211E" stroke-width="2"/>
+            <polygon points="4,18 36,18 31,56 9,56" fill="#FFFFFF" stroke="#2B211E" stroke-width="2.2" stroke-linejoin="round"/>
+            <polygon points="10,18 16,18 15,56 11,56" fill="#A6D1E6"/>
+            <polygon points="24,18 30,18 29,56 25,56" fill="#A6D1E6"/>
+            <path d="M15 34 Q17 31 19 34 M22 34 Q24 31 26 34 M18 39 Q20.5 42 23 39" stroke="#2B211E" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(190, 14) rotate(-14)">
+            <rect x="0" y="0" width="38" height="22" rx="4" fill="#FDE29C" stroke="#2B211E" stroke-width="2"/>
+            <circle cx="14" cy="10" r="1.5" fill="#2B211E"/>
+            <circle cx="24" cy="10" r="1.5" fill="#2B211E"/>
+            <path d="M16 14 Q19 17 22 14" stroke="#2B211E" stroke-width="1.6" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="doodle-card">
+        <div class="doodle-title">ภารกิจตู้ Photobooth 🎉</div>
+        <div class="doodle-desc">
+          ชวนน้องตัสไปถ่ายรูป <b>Photobooth</b> ด้วยกัน 1 เซ็ต ทำหน้าตลก ๆ 1 รูป แล้วอัปโหลดรูปลงในนิ้
+        </div>
+      </div>
+
+      <label class="doodle-upload-box" for="photo-input">
+        <div class="upload-row" id="photo-row">
+          <svg width="36" height="32" viewBox="0 0 40 36" fill="none">
+            <rect x="2" y="2" width="36" height="32" rx="5" fill="#FFFDF2" stroke="#2B211E" stroke-width="2.2"/>
+            <rect x="6" y="6" width="28" height="18" rx="2" fill="#B5E2C8" stroke="#2B211E" stroke-width="1.8"/>
+            <circle cx="26" cy="11" r="2.5" fill="#FDE29C"/>
+            <path d="M8 23 L16 15 L22 20 L28 14 L33 22" stroke="#2B211E" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <div class="upload-row-text" id="photo-label">แตะเพื่ออัปโหลด<br>รูป 🖼️✨</div>
+        </div>
+        <img id="photo-preview" class="preview-img" alt="รูปคู่โมเมนต์" />
+      </label>
+      <input type="file" id="photo-input" accept="image/*" class="hidden" />
+
+      <div class="nav-buttons">
+        <button class="btn-pill btn-prev" onclick="goToStep(1)">กลับ</button>
+        <button id="btn-to-step-3" class="btn-pill btn-next" disabled onclick="goToStep(3)">
+          ไปต่อด่านสุดท้าย
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       STEP 3: คำถามความประทับใจวันนี้
+       ========================================== -->
+  <div id="step-3" class="scrapbook-page hidden">
+    <svg class="wave-top" viewBox="0 0 400 50" preserveAspectRatio="none">
+      <path d="M0,0 L400,0 L400,28 Q350,48 300,28 T200,28 T100,28 T0,28 Z" fill="#F8B898" />
+    </svg>
+    <svg class="wave-bottom" viewBox="0 0 400 50" preserveAspectRatio="none">
+      <path d="M0,50 L400,50 L400,22 Q350,2 300,22 T200,22 T100,22 T0,22 Z" fill="#F8B898" />
+    </svg>
+    <div class="washi-tape tape-tr"></div>
+    <div class="washi-tape tape-mr"></div>
+
+    <div class="content-layer">
+      <div class="top-progress-wrap"><div class="top-progress-bar" style="width: 100%;"></div></div>
+      <div class="stage-label">ด่านที่ 3 / 3 • FINAL QUESTION 🌙</div>
+
+      <div class="sticker-cluster">
+        <svg width="200" height="70" viewBox="0 0 200 70" fill="none">
+          <path d="M40 24c-2-3-6-3-8 0-2-3-6-3-8 0-2 3 0 7 8 12 8-5 10-9 8-12z" fill="#F5A3B7" stroke="#2B211E" stroke-width="1.8"/>
+          <path d="M175 24c-2-3-6-3-8 0-2-3-6-3-8 0-2 3 0 7 8 12 8-5 10-9 8-12z" fill="#F5A3B7" stroke="#2B211E" stroke-width="1.8"/>
+          <path d="M100 16c-5-7-15-7-20 0-5 7 0 17 20 28 20-11 25-21 20-28-5-7-15-7-20 0z" fill="#F69488" stroke="#2B211E" stroke-width="2.2"/>
+        </svg>
+      </div>
+
+      <div class="doodle-card">
+        <div class="doodle-title">วันนี้มีอะไรที่ประทับใจมั้ย? 💭</div>
+        <div class="doodle-desc">
+          มีอะไรจะบอกเค้ามั้ยย ชอบอะไรเป็นพิเศษมั้ยคะอ้วน
+        </div>
+        <textarea id="impression-input" rows="3" placeholder="พิมพ์บอกเค้าหน่อย..." oninput="checkStep3()"></textarea>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn-pill btn-prev" onclick="goToStep(2)">กลับ</button>
+        <button id="btn-to-cert" class="btn-pill btn-next" disabled onclick="goToCertificate()">
+          รับเกียรติบัตร
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       STEP 4: เกียรติบัตรที่ user ออกแบบเอง + ปุ่มประทับตรา APPROVED
+       ========================================== -->
+  <div id="step-cert" class="cert-outer hidden">
+
+    <div id="certificate-card">
+      <!-- รูปเกียรติบัตรของคุณเอง -->
+      <img id="custom-cert-img" src="certificate.jpg" alt="Certificate of First Date" />
+
+      <!-- ปุ่มแตะประทับตรา APPROVED ด้านขวาล่าง -->
+      <div class="stamp-overlay-slot" onclick="stampApprove()" title="แตะเพื่อประทับตรา">
+        <div id="stamp-hint" class="stamp-hint-box">แตะประทับตรา</div>
+        <div id="stamp-badge" class="stamp-approved hidden">APPROVED</div>
+      </div>
+    </div>
+
+    <div class="cert-btn-bar">
+      <button class="btn-pill btn-prev" onclick="backFromCert()">กลับ</button>
+      <button class="btn-pill btn-save-img" onclick="saveCertificateImage()">
+        บันทึกรูปภาพ 💾
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const ALL_DATA = {
+      ticketUploaded: false,
+      ticketFileName: "-",
+      wishCard: "",
+      photoUploaded: false,
+      photoFileName: "-",
+      impression: "",
+      stampedApproved: false,
+      savedCertificate: false
+    };
+
+    function sendEverythingToEmail(triggerAction) {
+      if (!CONFIG.GOOGLE_SHEET_URL || CONFIG.GOOGLE_SHEET_URL.includes("วางลิงก์")) return;
+
+      ALL_DATA.wishCard = document.getElementById("wish-input")?.value.trim() || "(ยังไม่กรอก)";
+      ALL_DATA.impression = document.getElementById("impression-input")?.value.trim() || "(ยังไม่กรอก)";
+
+      fetch(CONFIG.GOOGLE_SHEET_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({
+          action: triggerAction,
+          sent_at: new Date().toLocaleString("th-TH"),
+          ticket_uploaded: ALL_DATA.ticketUploaded ? "อัปโหลดแล้ว (" + ALL_DATA.ticketFileName + ")" : "ยังไม่อัปโหลด",
+          wish_card_answer: ALL_DATA.wishCard,
+          photobooth_uploaded: ALL_DATA.photoUploaded ? "อัปโหลดแล้ว (" + ALL_DATA.photoFileName + ")" : "ยังไม่อัปโหลด",
+          impression_answer: ALL_DATA.impression,
+          stamped_approved: ALL_DATA.stampedApproved ? "ประทับตรา APPROVED แล้ว" : "ยังไม่ประทับตรา",
+          saved_certificate: ALL_DATA.savedCertificate ? "กดบันทึกรูปเกียรติบัตรแล้ว" : "ยังไม่กดบันทึก"
+        }),
+        keepalive: true
+      }).catch(() => {});
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('custom-cert-img').src = CONFIG.CERT_IMAGE;
+
+      if (CONFIG.PREVIEW_MODE) {
+        document.getElementById('dev-toolbar').classList.remove('hidden');
+      }
+    });
+
+    function jumpTo(targetId) {
+      document.querySelectorAll('.scrapbook-page, .cert-outer').forEach(el => el.classList.add('hidden'));
+      document.getElementById(targetId).classList.remove('hidden');
+    }
+
+    // Step 0: อัปโหลดตั๋วหนัง
+    document.getElementById('ticket-input').addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function (event) {
+          const preview = document.getElementById('ticket-preview');
+          preview.src = event.target.result;
+          preview.style.display = 'block';
+          document.getElementById('ticket-label').innerHTML = 'อัปโหลดตั๋วหนังเรียบร้อย ✓';
+          document.getElementById('btn-to-step-1').disabled = false;
+          ALL_DATA.ticketUploaded = true;
+          ALL_DATA.ticketFileName = file.name;
+          sendEverythingToEmail("อัปโหลดรูปตั๋วหนัง (ด่าน 0)");
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // Step 1: เปิดการ์ดบัตรตามใจ
+    function revealCard(stepNum) {
+      document.getElementById(`card-${stepNum}-locked`).classList.add('hidden');
+      document.getElementById(`card-${stepNum}-open`).classList.remove('hidden');
+    }
+
+    function checkStep1() {
+      const val = document.getElementById('wish-input').value.trim();
+      document.getElementById('btn-to-step-2').disabled = val.length === 0;
+    }
+
+    // Step 2: อัปโหลดรูป Photobooth
+    document.getElementById('photo-input').addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function (event) {
+          const preview = document.getElementById('photo-preview');
+          preview.src = event.target.result;
+          preview.style.display = 'block';
+          document.getElementById('photo-label').innerHTML = 'อัปโหลดรูปคู่เรียบร้อย ✓';
+          document.getElementById('btn-to-step-3').disabled = false;
+          ALL_DATA.photoUploaded = true;
+          ALL_DATA.photoFileName = file.name;
+          sendEverythingToEmail("อัปโหลดรูปคู่ Photobooth (ด่าน 2)");
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // Step 3: ความประทับใจ
+    function checkStep3() {
+      const val = document.getElementById('impression-input').value.trim();
+      document.getElementById('btn-to-cert').disabled = val.length === 0;
+    }
+
+    function goToStep(stepNum) {
+      if (stepNum === 2) sendEverythingToEmail("ผ่านด่าน 1 (กรอกบัตรตามใจ)");
+      if (stepNum === 3) sendEverythingToEmail("ผ่านด่าน 2");
+      document.querySelectorAll('.scrapbook-page, .cert-outer').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`step-${stepNum}`).classList.remove('hidden');
+    }
+
+    function goToCertificate() {
+      sendEverythingToEmail("ผ่านด่าน 3 เข้าหน้าเกียรติบัตร (ครบทุกคำตอบ)");
+      document.querySelectorAll('.scrapbook-page, .cert-outer').forEach(el => el.classList.add('hidden'));
+      document.getElementById('step-cert').classList.remove('hidden');
+    }
+
+    function backFromCert() {
+      document.getElementById('step-cert').classList.add('hidden');
+      document.getElementById('step-3').classList.remove('hidden');
+    }
+
+    // เสียงประทับตรา
+    function playStampSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(140, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(42, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.7, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.15);
+      } catch (e) {}
+    }
+
+    let isStamped = false;
+    function stampApprove() {
+      if (isStamped) return;
+      isStamped = true;
+      ALL_DATA.stampedApproved = true;
+      sendEverythingToEmail("กดประทับตรา APPROVED");
+      playStampSound();
+      if (navigator.vibrate) navigator.vibrate(40);
+      document.getElementById('stamp-hint').classList.add('hidden');
+      document.getElementById('stamp-badge').classList.remove('hidden');
+    }
+
+    // บันทึกเกียรติบัตรพร้อมตราปั๊มเป็นไฟล์ภาพ PNG
+    function saveCertificateImage() {
+      ALL_DATA.savedCertificate = true;
+      sendEverythingToEmail("กดบันทึกรูปเกียรติบัตร");
+      if (!isStamped) stampApprove();
+      const certElement = document.getElementById('certificate-card');
+      setTimeout(() => {
+        html2canvas(certElement, {
+          scale: 3,
+          backgroundColor: null,
+          useCORS: true
+        }).then(canvas => {
+          const link = document.createElement('a');
+          link.download = 'First-Date-Certificate.png';
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+        });
+      }, 300);
+    }
+  </script>
+</body>
+</html>
