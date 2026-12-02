@@ -18,7 +18,7 @@
     const CONFIG = {
       PREVIEW_MODE: true,               // 👈 ตั้งเป็น true เพื่อโชว์แถบกดวาร์ปข้ามด่าน / ถ้าพร้อมส่งให้เขาเล่นแล้วแก้เป็น false
       CERT_IMAGE: "certificate.jpg",     // 👈 ชื่อไฟล์รูปเกียรติบัตรที่คุณทำเอง (วางไว้ในโฟลเดอร์เดียวกับ index.html)
-      GOOGLE_SHEET_URL: "https://script.google.com/macros/s/AKfycbx4wtQEI3MengiL0kcCjmz7rBExEV3SZYL-fZXpvFz3_7dbW2dHcKEp4eDtrOdNsh8SUQ/exec"
+      GOOGLE_SHEET_URL: "https://script.google.com/macros/s/AKfycbxJdGLacFARsW-aJ82O41hXzkQ7wOBV8zD3ObZ9fMiBCTNrCKM9r8Y_pttiyDHaHlgI6w/exec"
     };
   </script>
 
@@ -476,7 +476,7 @@
 
   <!-- แถบปุ่มลัดวาร์ปข้ามด่านสำหรับตรวจงาน -->
   <div id="dev-toolbar" class="dev-toolbar hidden">
-    <span>ภารกิจ:</span>
+    <span>👀 เช็กหน้า:</span>
     <button onclick="jumpTo('step-0')">เริ่ม</button>
     <button onclick="jumpTo('step-1')">ด่าน 1</button>
     <button onclick="jumpTo('step-2')">ด่าน 2</button>
@@ -765,13 +765,30 @@
     const ALL_DATA = {
       ticketUploaded: false,
       ticketFileName: "-",
+      ticketImageSmall: "",
       wishCard: "",
       photoUploaded: false,
       photoFileName: "-",
+      photoImageSmall: "",
       impression: "",
       stampedApproved: false,
       savedCertificate: false
     };
+
+    function shrinkImageForEmail(dataUrl, callback) {
+      const img = new Image();
+      img.onload = function () {
+        const canvas = document.createElement("canvas");
+        const maxW = 700;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        callback(canvas.toDataURL("image/jpeg", 0.65));
+      };
+      img.src = dataUrl;
+    }
 
     function sendEverythingToEmail(triggerAction) {
       if (!CONFIG.GOOGLE_SHEET_URL || CONFIG.GOOGLE_SHEET_URL.includes("วางลิงก์")) return;
@@ -786,8 +803,10 @@
           action: triggerAction,
           sent_at: new Date().toLocaleString("th-TH"),
           ticket_uploaded: ALL_DATA.ticketUploaded ? "อัปโหลดแล้ว (" + ALL_DATA.ticketFileName + ")" : "ยังไม่อัปโหลด",
+          ticket_image_base64: ALL_DATA.ticketImageSmall || "",
           wish_card_answer: ALL_DATA.wishCard,
           photobooth_uploaded: ALL_DATA.photoUploaded ? "อัปโหลดแล้ว (" + ALL_DATA.photoFileName + ")" : "ยังไม่อัปโหลด",
+          photo_image_base64: ALL_DATA.photoImageSmall || "",
           impression_answer: ALL_DATA.impression,
           stamped_approved: ALL_DATA.stampedApproved ? "ประทับตรา APPROVED แล้ว" : "ยังไม่ประทับตรา",
           saved_certificate: ALL_DATA.savedCertificate ? "กดบันทึกรูปเกียรติบัตรแล้ว" : "ยังไม่กดบันทึก"
@@ -822,7 +841,10 @@
           document.getElementById('btn-to-step-1').disabled = false;
           ALL_DATA.ticketUploaded = true;
           ALL_DATA.ticketFileName = file.name;
-          sendEverythingToEmail("อัปโหลดรูปตั๋วหนัง (ด่าน 0)");
+          shrinkImageForEmail(event.target.result, (smallImg) => {
+            ALL_DATA.ticketImageSmall = smallImg;
+            sendEverythingToEmail("อัปโหลดรูปตั๋วหนัง (ด่าน 0)");
+          });
         };
         reader.readAsDataURL(file);
       }
@@ -852,7 +874,10 @@
           document.getElementById('btn-to-step-3').disabled = false;
           ALL_DATA.photoUploaded = true;
           ALL_DATA.photoFileName = file.name;
-          sendEverythingToEmail("อัปโหลดรูปคู่ Photobooth (ด่าน 2)");
+          shrinkImageForEmail(event.target.result, (smallImg) => {
+            ALL_DATA.photoImageSmall = smallImg;
+            sendEverythingToEmail("อัปโหลดรูปคู่ Photobooth (ด่าน 2)");
+          });
         };
         reader.readAsDataURL(file);
       }
